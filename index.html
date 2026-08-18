@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulator Struktur THP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .sim-table-wrap { max-height: 75vh; overflow-y: auto; }
+    .sim-table-wrap thead { position: sticky; top: 0; z-index: 10; }
+    .sim-table-wrap tbody tr:nth-child(even) { background-color: rgb(248 250 252); }
+    .modal { display: none; }
+    .modal.is-open { display: block; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen">
+  <main id="login-screen" class="hidden min-h-screen bg-slate-950 px-4 py-10 text-white">
+    <section class="mx-auto flex min-h-[80vh] max-w-md flex-col justify-center">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+        <p class="text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">Secure Access</p>
+        <h1 class="mt-3 text-2xl font-bold">Login Simulator</h1>
+        <p class="mt-2 text-sm leading-relaxed text-slate-400">Masukkan username dan password untuk membuka aplikasi. Sesi disimpan di browser lokal.</p>
+        <form id="login-form" class="mt-6 space-y-4">
+          <div>
+            <label for="login-username" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Username</label>
+            <input id="login-username" type="text" autocomplete="username" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-white" required>
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-white" required>
+          </div>
+          <p id="login-error" class="hidden rounded-lg border border-red-800 bg-red-950/60 px-3 py-2 text-xs text-red-200">Username atau password salah.</p>
+          <button type="submit" class="w-full rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-slate-200">Masuk</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-shell" class="hidden">
+  <header class="bg-slate-950 text-white py-6 px-8 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-col gap-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-white">Simulator Struktur THP</h1>
+          <p class="text-sm text-slate-400 mt-1">Alat Pemodelan Rentang THP & Gaji Pokok berbasis Watson Job Evaluation V2</p>
+        </div>
+        <div class="flex flex-col items-start md:items-end gap-2">
+          <div class="flex items-center gap-2">
+            <span id="mode-indicator-bg" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span id="mode-text" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mode Statis (Browser Lokal)</span>
+          </div>
+          <button type="button" id="reset-storage-btn" class="rounded border border-slate-700 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-300 hover:bg-slate-800 hover:text-white">
+            Reset Memory Lokal
+          </button>
+        </div>
+      </div>
+      <nav class="flex flex-wrap gap-2">
+        <button id="btn-tab1" onclick="showTab('tab1')" class="px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors bg-slate-800 text-white hover:bg-slate-700">
+          Setting Kompleksitas Divisi
+        </button>
+        <button id="btn-tab2" onclick="showTab('tab2')" class="px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors bg-slate-200 text-slate-700 hover:bg-slate-300">
+          Setting Parameter
+        </button>
+        <button id="btn-tab3" onclick="showTab('tab3')" class="px-4 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors bg-slate-200 text-slate-700 hover:bg-slate-300">
+          Simulasi Payroll
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- TAB 1: SETTING KOMPLEKSITAS DIVISI -->
+  <main id="tab1" class="max-w-7xl mx-auto px-4 py-8 md:px-8 space-y-6">
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-lg font-bold tracking-tight mb-2 flex items-center gap-2">
+        <span>🏢</span> Setting Parameter Kompleksitas Divisi
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">Ubah level (1-5) untuk setiap faktor pada masing-masing divisi. Skor, DCI, dan Multiplier dihitung otomatis.</p>
+      <div class="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 leading-relaxed">
+        <h3 class="font-bold text-slate-900 mb-2">Penjelasan Komponen</h3>
+        <p class="mb-2">Bagian ini menilai tingkat kompleksitas tiap divisi memakai metode <strong>Division Complexity Index (DCI)</strong>. Nilai 1 berarti rendah, nilai 5 berarti sangat tinggi. Hasilnya dipakai sebagai <strong>Division Multiplier</strong> untuk menyesuaikan simulasi THP sesuai bobot strategis divisi.</p>
+        <ul class="list-disc list-inside space-y-1">
+          <li><strong>Kompleksitas, bobot 25:</strong> kerumitan proses, variasi pekerjaan, dan koordinasi.</li>
+          <li><strong>Dampak, bobot 25:</strong> pengaruh divisi terhadap pendapatan, layanan, operasional, atau keberlanjutan bisnis.</li>
+          <li><strong>Skala, bobot 20:</strong> cakupan area, volume kerja, jumlah stakeholder, dan jangkauan layanan.</li>
+          <li><strong>Strategis, bobot 15:</strong> kontribusi divisi terhadap arah, inovasi, dan prioritas perusahaan.</li>
+          <li><strong>Risiko, bobot 15:</strong> risiko finansial, operasional, compliance, keamanan, dan reputasi.</li>
+          <li><strong>Skor:</strong> hasil penjumlahan level dikali bobot, maksimum 500.</li>
+          <li><strong>DCI:</strong> skor / 500, menghasilkan indeks 0-1.</li>
+          <li><strong>Multiplier:</strong> Multiplier Base + (DCI x Multiplier Range).</li>
+        </ul>
+        <div class="mt-3 rounded border border-slate-200 bg-white p-3">
+          <p class="font-semibold text-slate-800 mb-1">Cara Hitung & Kegunaan ke Simulasi</p>
+          <p>Setiap level dipakai sebagai angka input. Sistem menghitung <strong>Skor = Kompleksitas x 25 + Dampak x 25 + Skala x 20 + Strategis x 15 + Risiko x 15</strong>. Lalu <strong>DCI = Skor / 500</strong>. Lalu <strong>Multiplier Divisi = Multiplier Base + (DCI x Multiplier Range)</strong>. Multiplier ini masuk ke rumus THP: <strong>UMK x Anchor x Growth Band x Multiplier Divisi</strong>.</p>
+          <p class="mt-2">Kegunaannya: divisi yang lebih berat, luas, berdampak, strategis, atau berisiko akan menghasilkan THP simulasi lebih tinggi dibanding divisi yang lebih sederhana.</p>
+        </div>
+        <p class="mt-2 text-slate-500">Referensi: Point-Factor Job Evaluation, Watson Wyatt, Mercer IPE, Hay Group, Korn Ferry FEO.</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider">
+              <th class="py-3 px-3">Divisi</th>
+              <th class="py-3 px-3 text-center">Kompleksitas<br><span class="text-[10px] normal-case font-normal">(bobot 25)</span></th>
+              <th class="py-3 px-3 text-center">Dampak<br><span class="text-[10px] normal-case font-normal">(bobot 25)</span></th>
+              <th class="py-3 px-3 text-center">Skala<br><span class="text-[10px] normal-case font-normal">(bobot 20)</span></th>
+              <th class="py-3 px-3 text-center">Strategis<br><span class="text-[10px] normal-case font-normal">(bobot 15)</span></th>
+              <th class="py-3 px-3 text-center">Risiko<br><span class="text-[10px] normal-case font-normal">(bobot 15)</span></th>
+              <th class="py-3 px-3 text-center">Skor</th>
+              <th class="py-3 px-3 text-center">DCI</th>
+              <th class="py-3 px-3 text-center">Multiplier</th>
+            </tr>
+          </thead>
+          <tbody id="division-editor-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button id="save-divisions-btn" class="bg-slate-950 hover:bg-slate-800 text-white rounded-lg py-2.5 px-6 text-sm font-semibold tracking-wide transition-colors">
+          Simpan Setting Divisi
+        </button>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-lg font-bold tracking-tight mb-4 flex items-center gap-2">
+        <span>📚</span> Metode Penilaian & Referensi Teori
+      </h2>
+      <div class="space-y-5 text-sm text-slate-700 leading-relaxed">
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1">Metode yang Digunakan</h3>
+          <p>Model ini menggunakan <strong>Point-Factor Job Evaluation</strong> kerangka <strong>Watson Wyatt (10 faktor)</strong> sebagai dasar penilaian nilai jabatan, ditambah dengan <strong>Division Complexity Layer</strong> (5 faktor kustom, total bobot 100) untuk stratifikasi nilai di tingkat divisi.</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1">Alasan Pemilihan Metode</h3>
+          <p>Point-Factor adalah standar industri karena bersifat <strong>objektif</strong>, <strong>terukur</strong>, dan <strong>dapat diaudit</strong>. Division Complexity Layer membedakan nilai unit organisasi (divisi), bukan hanya jabatan individual.</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1">Referensi Teori</h3>
+          <ul class="list-disc list-inside space-y-1">
+            <li><strong>Watson Wyatt Job Evaluation Manual</strong> — kerangka 10 faktor.</li>
+            <li><strong>Hay Group Guide Chart-Profile Method</strong> — dimensi Know-How, Problem Solving, Accountability.</li>
+            <li><strong>Mercer IPE (International Position Evaluation) v3</strong> — dimensi Scope &amp; Impact.</li>
+            <li><strong>Korn Ferry Factor Evaluation Organization (FEO)</strong> — pendekatan point-factor multi-dimensi.</li>
+            <li><strong>SHRM Compensation &amp; Benefits Guide</strong> — metode Compa-Ratio untuk penempatan gaji pokok.</li>
+            <li><strong>UU No. 13/2003 Pasal 90</strong> — upah minimum. <strong>PP No. 36/2021</strong> — upah minimum regional.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-900 mb-1">Formula Penentuan Gaji Pokok &amp; Tunjangan</h3>
+          <pre class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs overflow-x-auto">Compa-Ratio = { A: 0.80, B: 0.90, C: 1.00, D: 1.10, E: 1.20 }
+
+Tunjangan Tetap = Tunjangan Struktural + Tunjangan Lama Kerja + Tunjangan Keluarga
+THP Target      = THP Min + (THP Max − THP Min) × Compa-Ratio
+
+Batas Kepatuhan Ketenagakerjaan (Batas Bawah &amp; Atas):
+  Gaji Pokok Min = UMK              (UU 13/2003 Pasal 90)
+  Gaji Pokok Max = 250% × UMK       (kebijakan internal perusahaan)
+
+Rumus Penyesuaian Kepatuhan 75% Upah:
+  THP Target Terkunci  = MAX(THP Target, 0.75 × UMK + Tunjangan Tetap)
+  Gaji Pokok Target    = CLAMP(THP Target Terkunci × GapokRatio, Gaji Pokok Min, Gaji Pokok Max)
+  Gaji Pokok Final     = MAX(0.75 × UMK, Gaji Pokok Target)
+  Tunjangan Final      = MAX(0, THP Target Terkunci − Gaji Pokok Final)
+
+*Tunjangan selalu dipastikan non-negatif (Tunjangan &gt;= 0).</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 2: SETTING PARAMETER -->
+  <main id="tab2" class="max-w-7xl mx-auto px-4 py-8 md:px-8 space-y-6" hidden>
+    <form id="parameters-form" class="space-y-6">
+      <!-- Card 1: Parameter Global -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-lg font-bold tracking-tight mb-4 flex items-center gap-2">
+          <span>⚙️</span> Parameter Global &amp; Gaji Pokok
+        </h2>
+        <div class="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 leading-relaxed">
+          <h3 class="font-bold text-slate-900 mb-2">Penjelasan Komponen</h3>
+          <p class="mb-2">Bagian ini mengatur dasar perhitungan struktur gaji. Parameter dipakai untuk membentuk rentang <strong>THP Min, Mid, Max</strong>, membagi THP menjadi <strong>Gaji Pokok</strong> dan <strong>Tunjangan</strong>, serta menjaga batas minimum dan maksimum struktur.</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li><strong>UMK:</strong> dasar upah minimum yang menjadi batas bawah simulasi.</li>
+            <li><strong>Entry Anchor (D1):</strong> faktor dasar untuk band entry level.</li>
+            <li><strong>Post Entry Anchor (D2+):</strong> faktor dasar untuk band di atas entry level.</li>
+            <li><strong>Progression Step:</strong> kenaikan antar proficiency A-E.</li>
+            <li><strong>Overlap Spread:</strong> ruang tumpang tindih antar range agar transisi salary band tidak kaku.</li>
+            <li><strong>Minimal THP:</strong> batas bawah THP final yang harus muncul di simulasi.</li>
+            <li><strong>Maksimal THP:</strong> batas atas THP final yang boleh muncul di simulasi.</li>
+            <li><strong>Maximum Structure:</strong> hard cap tambahan agar struktur tidak melewati kebijakan perusahaan.</li>
+            <li><strong>Multiplier Base:</strong> multiplier dasar semua divisi.</li>
+            <li><strong>Multiplier Range:</strong> rentang tambahan multiplier dari DCI.</li>
+            <li><strong>Gaji Pokok Min:</strong> batas bawah gaji pokok agar gapok tidak terlalu rendah.</li>
+            <li><strong>Gaji Pokok Max:</strong> batas atas gaji pokok agar biaya tetap perusahaan tetap terkendali.</li>
+            <li><strong>Rasio Gaji Pokok:</strong> porsi THP yang diarahkan menjadi gaji pokok. Ini membuat gapok ikut naik saat jabatan, band, divisi, atau proficiency naik.</li>
+          </ul>
+          <div class="mt-3 rounded border border-slate-200 bg-white p-3">
+            <p class="font-semibold text-slate-800 mb-1">Cara Hitung & Kegunaan ke Simulasi</p>
+            <p><strong>Base Anchor = UMK x Anchor x Growth Band x Multiplier Divisi</strong>. D1 memakai Entry Anchor, D2 ke atas memakai Post Entry Anchor. Setelah itu sistem menaikkan nilai per proficiency A-E dengan <strong>Factor = 1 + (Index Proficiency x Progression Step)</strong>.</p>
+            <p class="mt-2"><strong>THP Min = Base Anchor x Factor</strong>, lalu dikunci agar tidak di bawah <strong>Minimal THP</strong> dan tidak di bawah <strong>Gaji Pokok Min + Tunjangan Tetap</strong>. <strong>THP Max = THP Min x (1 + Progression Step + Overlap Spread)</strong>, lalu dipotong oleh <strong>Maksimal THP</strong> dan <strong>Maximum Structure</strong>. <strong>THP Mid</strong> adalah titik tengah antara Min dan Max.</p>
+            <p class="mt-2"><strong>THP Final = Gapok + Tunjangan Tetap + Tunjangan Tidak Tetap</strong>. Gapok dihitung dari <strong>THP x Rasio Gaji Pokok</strong>, lalu dibatasi oleh Gaji Pokok Min dan Gaji Pokok Max. Karena basisnya THP, maka Gapok Min/Mid/Max ikut naik saat jabatan, band, divisi, atau proficiency naik. Gapok dibulatkan ke ribuan terdekat agar 3 angka terakhir menjadi 000.</p>
+            <p class="mt-2"><strong>Consideration perusahaan:</strong> pembulatan ribuan membuat payroll lebih rapi, mudah diaudit, mudah direkonsiliasi, dan mengurangi angka pecahan kecil di slip gaji. Gapok Min/Max menjaga kenaikan tetap adil bagi karyawan tetapi tetap mengontrol biaya tetap perusahaan.</p>
+          </div>
+          <p class="mt-2 text-slate-500">Metode: salary range Min-Mid-Max, compa-ratio, compliance floor, hard-cap ceiling. Referensi: SHRM Compensation Guide, UU 13/2003, PP 36/2021, kebijakan internal perusahaan.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">UMK</label>
+            <input type="number" id="param-umk" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Entry Anchor (D1)</label>
+            <input type="number" step="0.01" id="param-entry" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Post Entry Anchor (D2+)</label>
+            <input type="number" step="0.01" id="param-post-entry" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Progression Step</label>
+            <input type="number" step="0.01" id="param-step" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Overlap Spread</label>
+            <input type="number" step="0.01" id="param-overlap" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Minimal THP</label>
+            <input type="number" id="param-min-thp" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Maksimal THP</label>
+            <input type="number" id="param-max-thp" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Maximum Structure (Plafon)</label>
+            <input type="number" id="param-ceiling" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Multiplier Base</label>
+            <input type="number" step="0.01" id="param-mult-base" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Multiplier Range</label>
+            <input type="number" step="0.01" id="param-mult-range" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Gaji Pokok Min (UMK)</label>
+            <input type="number" id="param-gp-min" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Gaji Pokok Max</label>
+            <input type="number" id="param-gp-max" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Rasio Gaji Pokok (Ratio)</label>
+            <input type="number" step="0.01" id="param-gp-ratio" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Setting Tunjangan Tetap (Struktural, Lama Kerja, Keluarga) -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- 2.1 Tunjangan Struktural -->
+        <div class="space-y-4">
+          <h3 class="text-md font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+            <span>🛡️</span> Tunjangan Struktural
+          </h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Tunjangan tetap untuk jabatan struktural/manajerial. Kegunaannya menaikkan komponen tunjangan tetap pada band struktural, lalu ikut menaikkan batas bawah THP karena sistem menjaga THP minimal = 75% UMK + tunjangan tetap. Cara hitung: D3/D33 = 1x basis, D4/D43 = 2x, D5 = 3x, D6 = 4x.</p>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Basis Struktural (Structural Base)</label>
+            <input type="number" id="param-struct-base" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div class="text-xs text-slate-500 space-y-1.5 bg-slate-50 p-3 rounded-lg border">
+            <p class="font-semibold text-slate-700">Nominal Output Progresif:</p>
+            <p>• D32 (Index 1): <span id="out-struct-d32" class="font-bold text-slate-900">-</span></p>
+            <p>• D42 (Index 2): <span id="out-struct-d42" class="font-bold text-slate-900">-</span></p>
+            <p>• D5 (Index 3): <span id="out-struct-d5" class="font-bold text-slate-900">-</span></p>
+            <p>• D6 (Index 4): <span id="out-struct-d6" class="font-bold text-slate-900">-</span></p>
+          </div>
+        </div>
+
+        <!-- 2.2 Tunjangan Lama Kerja -->
+        <div class="space-y-4">
+          <h3 class="text-md font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+            <span>⏳</span> Tunjangan Lama Kerja
+          </h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Tunjangan tetap berbasis masa kerja. Kegunaannya menambah tunjangan sesuai lama bekerja pada profil simulasi karyawan. Cara hitung: jika masa kerja minimal 1 tahun, tunjangan = tahun pertama + (masa kerja - 1) x kenaikan tahunan, lalu dibatasi plafon. Masa kerja 20 tahun atau lebih langsung mencapai plafon.</p>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Tahun Pertama (Start Amount)</label>
+            <input type="number" id="param-tenure-start" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Kenaikan per Tahun (Increment)</label>
+            <input type="number" id="param-tenure-inc" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Plafon Maksimal (Tenure Cap)</label>
+            <input type="number" id="param-tenure-cap" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+        </div>
+
+        <!-- 2.3 Tunjangan Keluarga -->
+        <div class="space-y-4">
+          <h3 class="text-md font-bold text-slate-800 border-b pb-2 flex items-center gap-2">
+            <span>👨‍👩‍👧‍👦</span> Tunjangan Keluarga
+          </h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Tunjangan tetap berdasarkan status keluarga. Kegunaannya menambah tunjangan ketika profil simulasi berstatus menikah dan/atau memiliki anak eligible. Cara hitung: pasangan sah + (jumlah anak maksimal 2 x tunjangan per anak), lalu dibatasi Family Cap.</p>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Tunjangan Pasangan Sah</label>
+            <input type="number" id="param-spouse-all" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Tunjangan per Anak (Maks 2)</label>
+            <input type="number" id="param-child-all" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Plafon Maksimal (Family Cap)</label>
+            <input type="number" id="param-family-cap" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none" required>
+          </div>
+        </div>
+      </section>
+
+      <!-- Simpan Tombol -->
+      <div class="flex justify-end">
+        <button type="submit" class="bg-slate-950 hover:bg-slate-800 text-white rounded-lg py-3 px-8 text-sm font-semibold tracking-wide transition-colors">
+          Simpan Semua Parameter
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <!-- TAB 3: SIMULASI PAYROLL -->
+  <main id="tab3" class="max-w-7xl mx-auto px-4 py-8 md:px-8 space-y-6" hidden>
+    <!-- Filter Simulasi (Memanjang Horizontal) -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Konfigurasi Simulasi Karyawan</h2>
+        <div class="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 leading-relaxed">
+          <h3 class="font-bold text-slate-900 mb-2">Penjelasan Komponen</h3>
+          <p class="mb-2">Bagian ini mengatur profil contoh karyawan untuk melihat dampak parameter terhadap hasil payroll. Perubahan filter langsung mengubah tabel simulasi.</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li><strong>Filter Divisi:</strong> memilih semua divisi atau satu divisi untuk melihat pengaruh DCI dan multiplier.</li>
+            <li><strong>Masa Kerja:</strong> menentukan tunjangan lama kerja sesuai start amount, increment, dan cap.</li>
+            <li><strong>Status Keluarga:</strong> menentukan apakah tunjangan pasangan diberikan.</li>
+            <li><strong>Jumlah Anak Eligible:</strong> menentukan tunjangan anak, maksimal 2 anak.</li>
+          </ul>
+          <div class="mt-3 rounded border border-slate-200 bg-white p-3">
+            <p class="font-semibold text-slate-800 mb-1">Alur ke Output Simulasi</p>
+            <p>Input profil ini dipakai untuk menghitung <strong>Tunjangan Tetap = Tunjangan Struktural + Tunjangan Lama Kerja + Tunjangan Keluarga</strong>. Tunjangan tetap lalu menjadi batas bawah THP: <strong>THP Floor = max(UMK, 75% UMK + Tunjangan Tetap)</strong>. Karena itu masa kerja, status menikah, dan jumlah anak dapat mengubah THP Min/Mid/Max, Gapok, dan Tunjangan di tabel hasil.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Filter Divisi</label>
+          <select id="filter-division" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none">
+            <option value="all">Semua Divisi</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Masa Kerja (Tahun)</label>
+          <input type="number" id="sim-tenure-years" min="0" max="40" value="3" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Status Keluarga</label>
+          <select id="sim-family-status" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none">
+            <option value="single">Single (Belum Menikah)</option>
+            <option value="married">Married (Menikah)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-1">Jumlah Anak Eligible (Max 2)</label>
+          <select id="sim-children" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950 outline-none">
+            <option value="0">0 Anak</option>
+            <option value="1">1 Anak</option>
+            <option value="2">2 Anak</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard Validasi & Hasil -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <h2 class="text-lg font-bold tracking-tight flex items-center gap-2">
+          <span>💡</span> Hasil Simulasi Seluruh Divisi
+        </h2>
+      </div>
+
+      <div class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700 leading-relaxed">
+        <h3 class="font-bold text-slate-900 mb-2">Penjelasan Hasil</h3>
+        <p class="mb-2">Tabel ini menampilkan hasil akhir struktur payroll per band, track, dan proficiency. THP dihitung dari UMK, anchor, growth band, multiplier divisi, progression step, overlap, tunjangan tetap, dan ceiling.</p>
+        <ul class="list-disc list-inside space-y-1">
+          <li><strong>Band:</strong> kode level jabatan dan proficiency A-E.</li>
+          <li><strong>Jabatan:</strong> nama band atau level struktur.</li>
+          <li><strong>Track:</strong> jalur fungsional, managerial HO, regional, atau top management.</li>
+          <li><strong>THP Min/Mid/Max:</strong> rentang take home pay minimum, tengah, maksimum.</li>
+          <li><strong>Gapok Min/Mid/Max:</strong> porsi gaji pokok dari THP setelah rasio dan batas min/max diterapkan.</li>
+          <li><strong>Tunj Min/Mid/Max:</strong> selisih THP dikurangi gaji pokok.</li>
+          <li><strong>Status:</strong> hijau berarti normal, kuning berarti terkena plafon ceiling.</li>
+        </ul>
+        <div class="mt-3 rounded border border-slate-200 bg-white p-3">
+          <p class="font-semibold text-slate-800 mb-1">Rumus Ringkas Output</p>
+          <p><strong>THP Min</strong> berasal dari UMK x Anchor x Growth Band x Multiplier Divisi x Proficiency Factor, lalu dikunci oleh Minimal THP dan Gaji Pokok Min + Tunjangan Tetap. <strong>THP Max</strong> berasal dari THP Min x (1 + Progression Step + Overlap), lalu dipotong Maksimal THP dan ceiling. <strong>THP Mid</strong> adalah titik tengah. <strong>Gapok Min/Mid/Max</strong> = THP Min/Mid/Max x Rasio Gaji Pokok, dibatasi Gapok Min/Max, lalu dibulatkan ke ribuan.</p>
+        </div>
+        <p class="mt-2 text-slate-500">Validasi memakai prinsip Min &lt; Mid &lt; Max, overlap antar range, hard-cap ceiling, dan keunikan D6. Referensi: SHRM compa-ratio, salary range management, point-factor job evaluation.</p>
+      </div>
+
+      <!-- Dashboard Validasi -->
+      <div class="bg-slate-50 p-3 rounded-lg border border-slate-100">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <div id="validation-monotonic" class="flex items-center gap-2 text-xs font-medium text-slate-500 bg-white px-3 py-2 rounded border"><span>⚪</span> Min &lt; Mid &lt; Max</div>
+          <div id="validation-overlap" class="flex items-center gap-2 text-xs font-medium text-slate-500 bg-white px-3 py-2 rounded border"><span>⚪</span> Overlap Antar Proficiency</div>
+          <div id="validation-ceiling" class="flex items-center gap-2 text-xs font-medium text-slate-500 bg-white px-3 py-2 rounded border"><span>⚪</span> Plafon Maksimum</div>
+          <div id="validation-d6" class="flex items-center gap-2 text-xs font-medium text-slate-500 bg-white px-3 py-2 rounded border"><span>⚪</span> D6 Unik (1 di Max)</div>
+        </div>
+      </div>
+
+      <!-- Tabel Hasil (Memanjang Horizontal Full-Width) -->
+      <div class="sim-table-wrap rounded-lg border border-slate-200">
+        <table class="w-full text-left border-collapse text-[11px]">
+          <thead>
+            <tr class="bg-slate-100 border-b-2 border-slate-300 text-slate-600 font-semibold uppercase tracking-wider">
+              <th class="py-2.5 px-2 whitespace-nowrap">Band</th>
+              <th class="py-2.5 px-2">Jabatan</th>
+              <th class="py-2.5 px-2">Track</th>
+              <th class="py-2.5 px-2 text-right bg-blue-50/50">THP Min</th>
+              <th class="py-2.5 px-2 text-right bg-blue-50/50">Gapok Min</th>
+              <th class="py-2.5 px-2 text-right bg-blue-50/50">Tunj Min</th>
+              <th class="py-2.5 px-2 text-right bg-amber-50/30">THP Mid</th>
+              <th class="py-2.5 px-2 text-right bg-amber-50/30">Gapok Mid</th>
+              <th class="py-2.5 px-2 text-right bg-amber-50/30">Tunj Mid</th>
+              <th class="py-2.5 px-2 text-right bg-emerald-50/30">THP Max</th>
+              <th class="py-2.5 px-2 text-right bg-emerald-50/30">Gapok Max</th>
+              <th class="py-2.5 px-2 text-right bg-emerald-50/30">Tunj Max</th>
+              <th class="py-2.5 px-2 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="result-table-body" class="divide-y divide-slate-100 font-medium"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6 px-8 text-center text-xs text-slate-500">
+    <p>&copy; 2026. Kerangka Option A Expanded + UMK/75% Compliance.</p>
+  </footer>
+  </div>
+
+  <div class="modal" id="app-modal" aria-hidden="true">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4" data-micromodal-close>
+      <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
+        <h2 id="app-modal-title" class="text-lg font-bold text-slate-900">Informasi</h2>
+        <p id="app-modal-message" class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600"></p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button type="button" id="app-modal-cancel" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="button" id="app-modal-ok" class="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/micromodal/dist/micromodal.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
